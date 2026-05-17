@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Astrology By Htet</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Alpine JS for interactions -->
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    [x-cloak] { display: none !important; }
+    /* Scrollbar styling */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(147, 51, 234, 0.15); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(147, 51, 234, 0.3); }
+  </style>
+</head>
+<body class="bg-purple-50 font-sans overflow-hidden" x-data="chatApp()">
+
+  <!-- Auth View -->
+  <template x-if="!isLoggedIn">
+    <main class="min-h-[100dvh] bg-purple-100 flex items-center justify-center p-0 md:p-4">
+      <div class="w-full h-[100dvh] md:h-auto md:max-w-md bg-white md:rounded-[2rem] shadow-2xl p-8 border border-purple-100 flex flex-col justify-center">
+        <div class="text-center mb-10">
+          <div class="w-20 h-20 bg-gradient-to-tr from-purple-500 to-purple-700 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-xl shadow-purple-200 rotate-3">
+            <i data-lucide="moon" class="text-white w-10 h-10 -rotate-3"></i>
+          </div>
+          <h1 class="text-3xl font-black text-purple-950 tracking-tight">Astrology By Htet</h1>
+          <p class="text-purple-600/80 text-sm mt-2 font-medium">Cosmic Wisdom in your Pocket</p>
+        </div>
+
+        <form @submit.prevent="authView === 'LOGIN' ? login() : (authView === 'REGISTER' ? register() : resetPwd())" class="space-y-5">
+          <template x-if="authMsg">
+            <div class="p-4 bg-green-50 text-green-700 text-sm rounded-xl font-medium border border-green-100" x-text="authMsg"></div>
+          </template>
+          <template x-if="authError">
+            <div class="p-4 bg-red-50 text-red-700 text-sm rounded-xl font-medium border border-red-100" x-text="authError"></div>
+          </template>
+
+          <div class="space-y-1.5">
+            <label class="text-[11px] font-bold text-purple-900/60 uppercase tracking-wider ml-1">Email</label>
+            <div class="relative group">
+              <i data-lucide="mail" class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-purple-400 group-focus-within:text-purple-600 transition-colors"></i>
+              <input type="email" required x-model="email" class="w-full bg-purple-50/50 border-2 border-purple-100 rounded-2xl py-3.5 pl-12 pr-4 text-purple-950 font-medium focus:outline-none focus:border-purple-500 transition-all placeholder:text-purple-300" placeholder="Enter your email" />
+            </div>
+          </div>
+          
+          <div class="space-y-1.5">
+            <label class="text-[11px] font-bold text-purple-900/60 uppercase tracking-wider ml-1" x-text="authView === 'RESET' ? 'New Password' : 'Password'"></label>
+            <div class="relative group">
+              <i data-lucide="lock" class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-purple-400 group-focus-within:text-purple-600 transition-colors"></i>
+              <input type="password" required x-model="password" class="w-full bg-purple-50/50 border-2 border-purple-100 rounded-2xl py-3.5 pl-12 pr-4 text-purple-950 font-medium focus:outline-none focus:border-purple-500 transition-all placeholder:text-purple-300" :placeholder="authView === 'RESET' ? 'Enter new password' : 'Enter password'" />
+            </div>
+          </div>
+
+          <button type="submit" class="w-full bg-gradient-to-r from-purple-600 to-purple-800 text-white font-bold rounded-2xl py-4 transition-all shadow-[0_8px_30px_rgb(147,51,234,0.2)] mt-6" x-text="authView === 'LOGIN' ? 'Sign In' : (authView === 'REGISTER' ? 'Create Account' : 'Reset Password')">
+          </button>
+        </form>
+
+        <div class="mt-8 flex flex-col items-center gap-3 text-sm text-purple-600">
+          <template x-if="authView === 'LOGIN'">
+            <div class="flex flex-col items-center gap-3">
+              <button @click="authView = 'REGISTER'; authError = ''; authMsg = '';" class="hover:text-purple-900 font-bold transition-colors">Need an account? Register</button>
+              <button @click="authView = 'RESET'; authError = ''; authMsg = '';" class="hover:text-purple-900 transition-colors">Forgot Password?</button>
+            </div>
+          </template>
+          <template x-if="authView !== 'LOGIN'">
+            <button @click="authView = 'LOGIN'; authError = ''; authMsg = '';" class="hover:text-purple-900 font-bold transition-colors">Back to Login</button>
+          </template>
+        </div>
+      </div>
+    </main>
+  </template>
+
+  <!-- Chat View -->
+  <template x-if="isLoggedIn">
+    <div class="flex h-[100dvh] w-full">
+      
+      <!-- Sidebar Overlay -->
+      <div x-show="sidebarOpen" x-transition.opacity class="fixed inset-0 bg-purple-900/20 backdrop-blur-sm z-30 md:hidden" @click="sidebarOpen = false" x-cloak></div>
+
+      <!-- Sidebar -->
+      <aside 
+        class="fixed inset-y-0 left-0 z-40 w-72 bg-white border-r border-purple-100 transform transition-transform duration-300 ease-in-out md:relative flex flex-col"
+        :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'"
+      >
+        <div class="p-6 border-b border-purple-50 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-purple-700 rounded-xl flex items-center justify-center shadow-lg">
+              <i data-lucide="moon" class="text-white w-6 h-6"></i>
+            </div>
+            <div>
+              <h2 class="font-bold text-gray-900 leading-tight">Astrology By Htet</h2>
+              <p class="text-[10px] uppercase tracking-widest text-purple-500 font-bold">Web Version</p>
+            </div>
+          </div>
+          <button @click="sidebarOpen = false" class="md:hidden p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-50 rounded-full">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto py-4 px-4">
+          <p class="text-xs font-bold text-gray-400 uppercase tracking-widest px-2 mb-2">Menu</p>
+          <button class="w-full flex items-center gap-3 px-4 py-3 bg-purple-50 text-purple-700 rounded-xl font-medium transition-colors">
+            <i data-lucide="message-square" class="w-5 h-5"></i> Current Chat
+          </button>
+          <button @click="clearChat()" class="w-full flex items-center gap-3 px-4 py-3 text-gray-600 hover:bg-gray-50 hover:text-gray-900 rounded-xl font-medium transition-colors mt-1">
+            <i data-lucide="history" class="w-5 h-5"></i> New Chat / Clear
+          </button>
+        </div>
+
+        <div class="p-4 border-t border-purple-50">
+          <div class="flex items-center gap-3 mb-4 px-2">
+            <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center text-purple-600 font-bold">
+              <span x-text="email.charAt(0).toUpperCase()"></span>
+            </div>
+            <div class="flex-1 overflow-hidden">
+             <p class="text-sm font-bold text-gray-900 truncate" x-text="email"></p>
+             <p class="text-xs text-gray-500 truncate">Logged in</p>
+            </div>
+          </div>
+          <button @click="logout" class="w-full flex items-center justify-center gap-2 px-4 py-3 bg-white border border-gray-200 hover:bg-gray-50 text-red-600 rounded-xl font-bold transition-all">
+            <i data-lucide="log-out" class="w-4 h-4"></i> Logout
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Chat Area -->
+      <main class="flex-1 flex flex-col min-w-0 relative bg-white md:bg-transparent">
+        
+        <!-- Header -->
+        <header class="bg-white/80 backdrop-blur-xl border-b border-purple-100 px-5 py-4 flex items-center justify-between shrink-0 z-20 shadow-sm md:shadow-none md:bg-white md:border-b-0 md:border-purple-50">
+          <div class="flex items-center gap-3">
+            <button @click="sidebarOpen = true" class="md:hidden p-2 -ml-2 text-gray-600 hover:bg-purple-50 rounded-xl transition-colors">
+              <i data-lucide="menu" class="w-6 h-6"></i>
+            </button>
+            <div class="hidden md:flex items-center gap-2">
+              <h1 class="text-xl font-black text-gray-900">Chat</h1>
+            </div>
+            <div class="md:hidden flex items-center gap-2">
+               <h1 class="text-lg font-bold text-gray-900">Astrology By Htet</h1>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 bg-green-100 text-green-700 text-[10px] font-bold uppercase tracking-widest rounded-full flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span> Online
+          </span>
+        </header>
+
+        <!-- Messages Area -->
+        <div class="flex-1 overflow-y-auto p-4 md:p-8 space-y-6 flex flex-col md:items-center relative" id="chat-container">
+          <div class="text-center my-4 md:my-6 w-full max-w-3xl">
+            <span class="px-3 py-1 bg-purple-50 md:bg-white border md:border-gray-100 text-purple-400 text-xs font-bold uppercase tracking-widest rounded-full">Today</span>
+          </div>
+
+          <div class="w-full max-w-3xl space-y-6">
+            <template x-for="(msg, index) in messages" :key="index">
+              <div class="flex" :class="msg.role === 'user' ? 'justify-end' : 'justify-start'">
+                <div class="max-w-[85%] md:max-w-[75%] flex gap-3 items-end" :class="msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'">
+                  
+                  <template x-if="msg.role === 'bot'">
+                    <div class="w-8 h-8 md:w-10 md:h-10 bg-gradient-to-br from-purple-500 to-purple-600 rounded-full flex items-center justify-center shrink-0 mb-1 shadow-md">
+                      <i data-lucide="bot" class="w-4 h-4 md:w-5 md:h-5 text-white"></i>
+                    </div>
+                  </template>
+
+                  <div class="px-5 py-3.5 shadow-sm text-[15px] leading-relaxed rounded-3xl"
+                       :class="msg.role === 'user' ? 'bg-purple-600 text-white rounded-br-sm shadow-purple-200' : 'bg-white border border-gray-100 md:border-purple-50 text-gray-800 rounded-bl-sm'">
+                    <span x-html="msg.content.replace(/\n/g, '<br>')"></span>
+                  </div>
+                </div>
+              </div>
+            </template>
+            
+            <template x-if="loading">
+              <div class="flex justify-start">
+                <div class="max-w-[85%] flex gap-3 items-end">
+                  <div class="w-8 h-8 md:w-10 md:h-10 bg-gradient-to-br from-purple-500 to-purple-600 rounded-full flex items-center justify-center shrink-0 mb-1 shadow-md">
+                    <i data-lucide="sparkles" class="w-4 h-4 md:w-5 md:h-5 text-white animate-spin"></i>
+                  </div>
+                  <div class="bg-white border border-gray-100 rounded-3xl rounded-bl-sm px-5 py-4 shadow-sm flex items-center gap-1.5">
+                    <span class="w-2 h-2 bg-purple-400 rounded-full animate-bounce"></span>
+                    <span class="w-2 h-2 bg-purple-400 rounded-full animate-bounce delay-100"></span>
+                    <span class="w-2 h-2 bg-purple-400 rounded-full animate-bounce delay-200"></span>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- Input Box -->
+        <div class="bg-white/90 backdrop-blur-xl border-t border-purple-50 p-4 md:px-8 md:py-6 shrink-0 z-20">
+          <form @submit.prevent="sendMessage" class="relative flex items-center mx-auto max-w-3xl w-full">
+            <input type="text" x-model="input" :disabled="loading" class="w-full bg-gray-50 border border-gray-200 hover:border-purple-200 text-gray-900 text-[15px] font-medium rounded-2xl md:rounded-full py-4 pl-6 pr-16 focus:outline-none focus:ring-4 focus:ring-purple-500/10 focus:border-purple-500 transition-all placeholder:text-gray-400 shadow-inner" placeholder="မေးခွန်းရိုက်ထည့်ပါ..." />
+            <button type="submit" :disabled="!input.trim() || loading" class="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 bg-purple-600 text-white rounded-xl md:rounded-full flex items-center justify-center hover:bg-purple-700 transition-transform active:scale-95 shadow-md disabled:opacity-50 disabled:cursor-not-allowed">
+              <i data-lucide="send" class="w-5 h-5 ml-1"></i>
+            </button>
+          </form>
+          <div class="text-center mt-3 hidden md:block">
+            <p class="text-[11px] text-gray-400 font-medium">Astrology By Htet - AI can make mistakes. Consider verifying important information.</p>
+          </div>
+        </div>
+      </main>
+    </div>
+  </template>
+
+  <script>
+    document.addEventListener('alpine:init', () => {
+      Alpine.data('chatApp', () => ({
+        isLoggedIn: false,
+        email: '',
+        password: '',
+        authView: 'LOGIN',
+        authError: '',
+        authMsg: '',
+        sidebarOpen: false,
+        input: '',
+        loading: false,
+        messages: [],
+        initMsg: "မင်္ဂလာပါရှင်။ ကျွန်မကတော့ 'Astrology By Htet' က ဗေဒင်ဆရာမ ထက် ဖြစ်ပါတယ်။ ကံကြမ္မာရဲ့ လမ်းညွှန်မှုတွေကို ရှာဖွေဖို့ ရောက်ရှိလာတဲ့အတွက် ဝမ်းသာပါတယ်ရှင်။\n\nမိတ်ဆွေအနေနဲ့ မိမိရဲ့ မွေးသက္ကရာဇ် (နေ့၊ လ၊ ခုနှစ်) နဲ့ မွေးနေ့ကို ပြောပြပြီး မဟာဘုတ် အဟောတွေ၊ ဇာတာခွင် အခြေအနေတွေ ဒါမှမဟုတ် အခက်အခဲတွေအတွက် ယတြာကောင်းတွေကို မေးမြန်းနိုင်ပါတယ်။\n\nအချစ်ရေး၊ လူမှုရေး၊ စီးပွားရေး ဘယ်အရာကို အဓိက သိချင်ပါသလဲ? ဆရာမက ကူညီလမ်းညွှန်ပေးဖို့ အသင့်ရှိနေပါတယ်ရှင်။ အစစအရာရာ အဆင်ပြေချောမွေ့ပါစေ။",
+        init() {
+          const user = localStorage.getItem('htet_active_usr');
+          if (user) {
+            this.isLoggedIn = true;
+            this.email = user;
+            this.loadChats();
+          } else {
+             this.messages = [{ role: 'bot', content: this.initMsg }];
+          }
+          // Refresh Lucide Icons whenever Alpine updates
+          this.$watch('messages', () => {
+            this.$nextTick(() => {
+                if (window.lucide) window.lucide.createIcons();
+                const container = document.getElementById('chat-container');
+                if(container) container.scrollTop = container.scrollHeight;
+            });
+          });
+          this.$nextTick(() => { if(window.lucide) window.lucide.createIcons(); });
+        },
+        getUsers() {
+           return JSON.parse(localStorage.getItem('htet_users') || '{}');
+        },
+        saveUsers(users) {
+           localStorage.setItem('htet_users', JSON.stringify(users));
+        },
+        register() {
+           this.authError = ''; this.authMsg = '';
+           const users = this.getUsers();
+           if (users[this.email]) {
+              this.authError = "This email is already registered.";
+              return;
+           }
+           users[this.email] = { password: this.password };
+           this.saveUsers(users);
+           this.authMsg = "Registration successful! Please login.";
+           this.authView = 'LOGIN';
+           this.password = '';
+        },
+        login() {
+           this.authError = ''; this.authMsg = '';
+           const users = this.getUsers();
+           if (users[this.email] && users[this.email].password === this.password) {
+              this.isLoggedIn = true;
+              localStorage.setItem('htet_active_usr', this.email);
+              this.loadChats();
+           } else {
+              this.authError = "Invalid credentials.";
+           }
+        },
+        resetPwd() {
+           this.authError = ''; this.authMsg = '';
+           const users = this.getUsers();
+           if (users[this.email]) {
+              users[this.email].password = this.password;
+              this.saveUsers(users);
+              this.authMsg = "Password reset successful! Please login.";
+              this.authView = 'LOGIN';
+              this.password = '';
+           } else {
+              this.authError = "Email not found.";
+           }
+        },
+        logout() {
+          this.isLoggedIn = false;
+          localStorage.removeItem('htet_active_usr');
+          this.email = '';
+          this.password = '';
+          this.messages = [{ role: 'bot', content: this.initMsg }];
+          this.sidebarOpen = false;
+        },
+        clearChat() {
+          this.messages = [{ role: 'bot', content: "စကားပြောဆိုမှုများကို ရှင်းလင်းလိုက်ပါပြီရှင်။ ဘာများ သိလိုပါသလဲ?" }];
+          this.saveChats();
+          this.sidebarOpen = false;
+        },
+        loadChats() {
+            const msgs = localStorage.getItem(`htet_chats_${this.email}`);
+            if (msgs) {
+                this.messages = JSON.parse(msgs);
+            } else {
+                this.messages = [{ role: 'bot', content: this.initMsg }];
+            }
+        },
+        saveChats() {
+            localStorage.setItem(`htet_chats_${this.email}`, JSON.stringify(this.messages));
+        },
+        async sendMessage() {
+          if (!this.input.trim() || this.loading) return;
+          const userMsg = { role: 'user', content: this.input };
+          this.messages.push(userMsg);
+          this.input = '';
+          this.loading = true;
+          this.saveChats();
+          
+          try {
+            // NOTE: Replace "/api/chat" with your complete Hugging Face API URL for github
+            const res = await fetch("/api/chat", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ messages: this.messages })
+            });
+
+            if(!res.ok) throw new Error("Failed");
+            const data = await res.json();
+            
+            this.messages.push({ role: 'bot', content: data.reply });
+          } catch(err) {
+            this.messages.push({ role: 'bot', content: "အတောင်းပန်ပါတယ်။ အခုချိန်မှာ ဖြေကြားလို့မရသေးပါ။ ခဏနေမှ ထပ်မေးပေးပါ။ (Network Error: Hugging Face Endpoint API Configuration Required)" });
+          } finally {
+            this.loading = false;
+            this.saveChats();
+          }
+        }
+      }))
+    });
+  </script>
+</body>
+</html>

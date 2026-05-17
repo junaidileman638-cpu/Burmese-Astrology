@@ -1,0 +1,6 @@
+{
+  "name": "Astrology By Htet",
+  "description": "Native-like Chat Bot App",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
